@@ -230,7 +230,7 @@ function struttura(){
     '<div class="piede" id="piede"><button class="grande aggiungi" id="nuova">Nuova scheda</button></div>' +
     '<div class="avviso" id="avviso"></div>' +
     '<div class="velo" id="velo-qr"><div class="foglio"><h2>Fai entrare un compagno</h2>' +
-    '<p>Il compagno inquadra questo codice con la fotocamera del telefono e gli si apre l'App AlbaOrienta. Fatelo dove il telefono prende.</p>' +
+    '<p>Il compagno inquadra questo codice con la fotocamera del telefono e gli si apre l\'App AlbaOrienta. Fatelo dove il telefono prende.</p>' +
     '<div class="qr" id="qr"></div><button class="grande secondario" id="chiudi-qr">Chiudi</button></div></div>' +
     '<div class="velo" id="velo-scheda"><div class="foglio" id="foglio-scheda"><h2 id="s-titolo">Nuova scheda</h2>' +
     '<div class="domanda consenso" id="d-consenso"><div class="d-tit">' + esc(CONSENSO_TIT) + '</div><p class="d-spiega">' + esc(CONSENSO_SPIEGA) + '</p>' +
@@ -277,7 +277,7 @@ function disegnaStato(){
   else if (n > 0) {
     cls = 'attesa';
     msg = (n === 1 ? '1 scheda salvata sul telefono, da inviare: parte da sola' : n + ' schede salvate sul telefono, da inviare: partono da sole') + ' appena c\'è rete.';
-    if (finitoIlSalone()) msg = 'Il Salone è finito, ma ' + (n === 1 ? '1 scheda è' : n + ' schede sono') + ' ancora da inviare: apri l'App AlbaOrienta dove il telefono prende.';
+    if (finitoIlSalone()) msg = 'Il Salone è finito, ma ' + (n === 1 ? '1 scheda è' : n + ' schede sono') + ' ancora da inviare: apri l\'App AlbaOrienta dove il telefono prende.';
   } else if (esito === 'ok') {
     cls = 'ok';
     msg = (paginaPronta ? 'Pronto anche senza rete. ' : 'Non chiudere questa pagina. ') + 'Tutto inviato, aggiornato alle ' + ora(st.agg) + '.';
