@@ -60,6 +60,9 @@ b{font-weight:600}
 .avanzamento .num{font-family:var(--titoli);font-weight:520;font-size:34px;line-height:.9;letter-spacing:-.02em;color:var(--cotto)}
 .avanzamento .di{font-size:14.5px;color:var(--grigio)}
 .tutti{margin:6px 2px 0;font-size:13.5px;color:var(--grigio)}
+.cerca{display:block;width:100%;margin-top:10px;border:1px solid var(--linea);border-radius:999px;padding:10px 16px;background:var(--bianco);font-size:16px}
+.cerca::placeholder{color:#a8988a}
+.cerca:focus{outline:2px solid var(--oro);outline-offset:0;border-color:transparent}
 .installa{display:block;width:100%;margin-top:10px;border:1px solid var(--linea);background:var(--bianco);border-radius:999px;padding:10px 14px;font-size:14.5px;font-weight:560;color:var(--cacao)}
 .passi{margin:0 0 14px;padding-left:22px;color:var(--inchiostro)}
 .passi li{margin:0 0 8px}
@@ -187,6 +190,9 @@ var disp = leggi('lv_disp'); if (!disp) { disp = casuale(8); scrivi('lv_disp', d
 var CHIAVE_STATO = conf ? 'lv_stato_' + conf.e : null;
 var CHIAVE_BOZZA = conf ? 'lv_bozza_' + conf.e : null;
 var st = conf ? (leggi(CHIAVE_STATO) || {schede: [], totale: null, agg: null, scade: null, titolo: null}) : null;
+if (st && !st.altre) st.altre = [];
+var filtro = '';
+function piano(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
 var inVolo = false, timer = null, esito = 'inizio', paginaPronta = false, aperta = null;
 
 function salva(){ if (CHIAVE_STATO && !scrivi(CHIAVE_STATO, st)) esito = 'memoria'; }
@@ -205,6 +211,10 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
 function mie(){ return st.schede.filter(function(s){ return !s.tolta; }); }
 function inAttesa(){ return st.schede.filter(function(s){ return !s.inviata; }); }
+// tutte le schede del Salone: quelle di questo telefono (anche non ancora inviate) e quelle degli altri, dal cloud
+function tutte(){ var mieId = {}; st.schede.forEach(function(s){ mieId[s.id] = 1; });
+  return mie().concat((st.altre || []).filter(function(s){ return !mieId[s.id]; }))
+    .sort(function(a, b){ return (b.compilata || '').localeCompare(a.compilata || ''); }); }
 function finitoIlSalone(){ return st.scade && Date.now() > Date.parse(st.scade); }
 
 /* --- disegno --- */
@@ -232,7 +242,8 @@ function struttura(){
     '<div class="titolo">AlbaOrienta</div><div class="sottotitolo" id="sottotitolo"></div>' +
     '<div class="stato" id="stato"><span class="pallino"></span><span id="stato-testo"></span></div></header>' +
     '<div class="barra"><div class="avanzamento" id="conta"></div><div class="tutti" id="tutti"></div>' +
-    '<button class="installa" id="installa" hidden>Metti l\'app sulla schermata Home</button></div></div>' +
+    '<button class="installa" id="installa" hidden>Metti l\'app sulla schermata Home</button>' +
+    '<input class="cerca" id="cerca" type="search" placeholder="Cerca un nome o un cognome" autocomplete="off" autocorrect="off" spellcheck="false"></div></div>' +
     '<div class="velo" id="velo-inst"><div class="foglio"><h2>Metti l\'app sul telefono</h2><ol class="passi" id="passi"></ol>' +
     '<p>Così la ritrovi sulla schermata Home, con l\'icona del portablocco. Se chiudi l\'app prima, nessun problema: ' +
     'inquadra di nuovo il QR dal telefono di un compagno e le tue schede sono ancora qui.</p>' +
@@ -259,11 +270,14 @@ function struttura(){
     '<button class="grande elimina" id="s-elimina" hidden>Elimina la scheda</button></div></div>';
   $('apri-qr').onclick = apriQr;
   $('installa').onclick = installa;
+  $('cerca').addEventListener('input', function(e){ filtro = e.target.value; disegnaLista(); });
   $('chiudi-inst').onclick = function(){ $('velo-inst').classList.remove('aperto'); };
   mostraInstalla();
   $('chiudi-qr').onclick = function(){ $('velo-qr').classList.remove('aperto'); };
   $('nuova').onclick = function(){ apriScheda(null); };
-  $('lista').addEventListener('click', function(e){ var li = e.target.closest('.sch'); if (li) apriScheda(li.getAttribute('data-id')); });
+  $('lista').addEventListener('click', function(e){ var li = e.target.closest('.sch'); if (!li) return;
+    if (li.getAttribute('data-altra')) { avviso('La corregge chi l\'ha compilata'); return; }
+    apriScheda(li.getAttribute('data-id')); });
   $('s-salva').onclick = salvaScheda;
   $('s-annulla').onclick = annulla;
   $('s-elimina').onclick = eliminaScheda;
@@ -304,23 +318,22 @@ function disegnaStato(){
 function disegnaLista(){
   var lista = $('lista'); if (!lista) return;
   $('sottotitolo').textContent = st.titolo || 'Salone dell\'orientamento · Alba 2026';
-  var m = mie().slice().sort(function(a, b){ return (b.compilata || '').localeCompare(a.compilata || ''); });
+  var m = tutte(), nMie = mie().length;
   $('conta').innerHTML = '<span class="num">' + m.length + '</span><span class="di">' +
-    (m.length === 1 ? 'scheda compilata da questo telefono' : 'schede compilate da questo telefono') + '</span>';
-  if (st.totale != null) {
-    var nuove = st.schede.filter(function(s){ return s.mai && !s.tolta; }).length;
-    var tolte = st.schede.filter(function(s){ return !s.mai && s.tolta && !s.inviata; }).length;
-    $('tutti').textContent = 'In tutto, da tutti i telefoni: ' + Math.max(0, st.totale + nuove - tolte) + '.';
-  } else $('tutti').textContent = '';
-  lista.innerHTML = m.map(function(s){
+    (m.length === 1 ? 'scheda raccolta in tutto' : 'schede raccolte in tutto') + '</span>';
+  $('tutti').textContent = 'Da questo telefono: ' + nMie + '.';
+  var parole = piano(filtro).split(/\s+/).filter(Boolean);
+  var vis = m.filter(function(s){ var x = piano(s.nome + ' ' + s.cognome + ' ' + s.paese); return parole.every(function(w){ return x.indexOf(w) >= 0; }); });
+  lista.innerHTML = vis.map(function(s){
     var sotto = [s.eta ? s.eta + ' anni' : '', s.paese, 'ore ' + ora(s.compilata)].filter(Boolean).join(' · ');
-    return '<li class="sch' + (s.inviata ? '' : ' attesa') + '" data-id="' + esc(s.id) + '"><span class="segno">' + TICK + '</span>' +
+    var altra = !st.schede.some(function(x){ return x.id === s.id; });
+    return '<li class="sch' + (altra || s.inviata ? '' : ' attesa') + '" data-id="' + esc(s.id) + '"' + (altra ? ' data-altra="1"' : '') + '><span class="segno">' + TICK + '</span>' +
       '<span class="testo"><span class="alunno">' + esc(s.nome + ' ' + s.cognome) + '</span><span class="sotto">' + esc(sotto) + '</span></span>' +
-      (s.inviata ? '' : '<span class="etichetta">da inviare</span>') + '</li>';
+      (altra || s.inviata ? '' : '<span class="etichetta">da inviare</span>') + '</li>';
   }).join('');
   var vuoto = $('vuoto');
-  vuoto.hidden = m.length > 0;
-  vuoto.textContent = 'Ancora nessuna scheda da questo telefono.';
+  vuoto.hidden = vis.length > 0;
+  vuoto.textContent = m.length ? 'Nessuna scheda con questo nome.' : 'Ancora nessuna scheda.';
   $('piede').hidden = !!finitoIlSalone();
   disegnaStato();
 }
@@ -453,7 +466,7 @@ function apriQr(){
 
 /* --- invio al cloud --- */
 function presto(){ clearTimeout(timer); timer = setTimeout(sincronizza, 200); }
-function programma(){ clearTimeout(timer); timer = setTimeout(sincronizza, inAttesa().length ? 4000 : 20000); }
+function programma(){ clearTimeout(timer); timer = setTimeout(sincronizza, inAttesa().length ? 4000 : 6000); }
 
 function finito(){
   togliChiave(CHIAVE_STATO); togliChiave(CHIAVE_BOZZA); togliChiave('lv_conf');
@@ -475,7 +488,7 @@ function sincronizza(){
   var tempo = setTimeout(function(){ if (ctl) ctl.abort(); }, 15000);
   fetch(CLOUD, {method: 'POST', cache: 'no-store', signal: ctl ? ctl.signal : undefined,
     headers: {'apikey': PUB, 'Content-Type': 'application/json'},
-    body: JSON.stringify({p_evento: conf.e, p_chiave: conf.k, p_schede: invio})})
+    body: JSON.stringify({p_evento: conf.e, p_chiave: conf.k, p_schede: invio, p_disp: disp})})
   .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
   .then(function(d){
     clearTimeout(tempo); inVolo = false;
@@ -491,6 +504,19 @@ function sincronizza(){
       if (arrivate[s.id] && versione[s.id] === s.modificata) { s.inviata = true; s.mai = false; }
     });
     st.schede = st.schede.filter(function(s){ return !(s.tolta && s.inviata); });
+    if (d.schede) {
+      var nelCloud = {}; d.schede.forEach(function(x){ nelCloud[x.id] = x; });
+      // schede di questo telefono: quelle già inviate seguono il cloud (se lì non ci sono più, spariscono anche qui)
+      st.schede = st.schede.filter(function(s){ return !s.inviata || nelCloud[s.id]; });
+      d.schede.forEach(function(x){
+        if (!x.mia) return;
+        var s = st.schede.filter(function(y){ return y.id === x.id; })[0];
+        if (!s) st.schede.push({id: x.id, consenso: x.consenso, mail: x.mail || '', nome: x.nome, cognome: x.cognome, eta: x.eta, paese: x.paese,
+          ambiti: x.ambiti || [], altro: x.altro || '', compilata: x.compilata, modificata: x.modificata, inviata: true, mai: false, tolta: false});
+      });
+      st.altre = d.schede.filter(function(x){ return !x.mia; }).map(function(x){
+        return {id: x.id, nome: x.nome, cognome: x.cognome, eta: x.eta, paese: x.paese, compilata: x.compilata}; });
+    }
     st.totale = d.totale; st.titolo = d.titolo; st.scade = d.scade; st.agg = Date.now();
     esito = 'ok'; salva(); controllaPagina();
     if (!$('lista')) struttura();
