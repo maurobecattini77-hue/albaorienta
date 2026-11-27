@@ -182,7 +182,8 @@ function confDaIndirizzo(){
 }
 var conf = confDaIndirizzo();
 // Senza codice nel link si entra lo stesso nel Salone del 28/11: il codice permette solo di mandare schede e leggere
-// il totale (le schede degli altri si leggono solo dal PC col segreto), quindi può stare nella pagina.
+// il totale. Dal 27/11 sera ogni telefono vede e corregge tutte le schede, mail comprese, ma solo fino alla fine del
+// Salone (dopo il cloud non manda più mail e consenso); il resoconto completo resta sul PC col segreto.
 var PREDEFINITO = {e: 'salone-2026-11-28', k: 'm4dc4urs4i2rsz'};
 if (conf) scrivi('lv_conf', conf); else conf = leggi('lv_conf') || PREDEFINITO;
 
@@ -209,11 +210,13 @@ if ('serviceWorker' in navigator) {
 }
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e) {}
 
-function mie(){ return st.schede.filter(function(s){ return !s.tolta; }); }
+// schede tenute sul telefono: le sue e quelle di un altro telefono aperte qui per correggerle (altrui)
+function locali(){ return st.schede.filter(function(s){ return !s.tolta; }); }
+function mie(){ return locali().filter(function(s){ return !s.altrui; }); }
 function inAttesa(){ return st.schede.filter(function(s){ return !s.inviata; }); }
 // tutte le schede del Salone: quelle di questo telefono (anche non ancora inviate) e quelle degli altri, dal cloud
 function tutte(){ var mieId = {}; st.schede.forEach(function(s){ mieId[s.id] = 1; });
-  return mie().concat((st.altre || []).filter(function(s){ return !mieId[s.id]; }))
+  return locali().concat((st.altre || []).filter(function(s){ return !mieId[s.id]; }))
     .sort(function(a, b){ return (b.compilata || '').localeCompare(a.compilata || ''); }); }
 function finitoIlSalone(){ return st.scade && Date.now() > Date.parse(st.scade); }
 
@@ -276,7 +279,7 @@ function struttura(){
   $('chiudi-qr').onclick = function(){ $('velo-qr').classList.remove('aperto'); };
   $('nuova').onclick = function(){ apriScheda(null); };
   $('lista').addEventListener('click', function(e){ var li = e.target.closest('.sch'); if (!li) return;
-    if (li.getAttribute('data-altra')) { avviso('La corregge chi l\'ha compilata'); return; }
+    if (li.getAttribute('data-altra')) { adotta(li.getAttribute('data-id')); return; }
     apriScheda(li.getAttribute('data-id')); });
   $('s-salva').onclick = salvaScheda;
   $('s-annulla').onclick = annulla;
@@ -374,6 +377,16 @@ function apriScheda(id){
   $('s-elimina').hidden = !s;
   $('velo-scheda').classList.add('aperto');
   $('foglio-scheda').scrollTop = 0;
+}
+// 27/11 sera (Mauro: «qualsiasi cellulare deve essere pronto a correggere o a cancellare»): la scheda di un altro telefono
+// si copia qui con tutti i dati e si apre come le proprie; inviata la correzione, torna fra quelle degli altri
+function adotta(id){
+  var x = (st.altre || []).filter(function(y){ return y.id === id; })[0]; if (!x) return;
+  st.schede.push({id: x.id, consenso: x.consenso, mail: x.mail || '', nome: x.nome, cognome: x.cognome, eta: x.eta, paese: x.paese,
+    ambiti: x.ambiti || [], altro: x.altro || '', compilata: x.compilata, modificata: x.modificata,
+    inviata: true, mai: false, tolta: false, altrui: true});
+  st.altre = st.altre.filter(function(y){ return y.id !== id; });
+  salva(); apriScheda(id);
 }
 function chiudiScheda(){ $('velo-scheda').classList.remove('aperto'); aperta = null; if (document.activeElement) document.activeElement.blur(); }
 function annulla(){ if (aperta === 'nuova') togliChiave(CHIAVE_BOZZA); chiudiScheda(); }
@@ -507,7 +520,13 @@ function sincronizza(){
     if (d.schede) {
       var nelCloud = {}; d.schede.forEach(function(x){ nelCloud[x.id] = x; });
       // schede di questo telefono: quelle già inviate seguono il cloud (se lì non ci sono più, spariscono anche qui)
-      st.schede = st.schede.filter(function(s){ return !s.inviata || nelCloud[s.id]; });
+      st.schede = st.schede.filter(function(s){ return !s.inviata || nelCloud[s.id] || s.id === aperta; });
+      // le schede già inviate prendono i dati del cloud: un altro telefono può averle corrette
+      st.schede.forEach(function(s){ var x = nelCloud[s.id]; if (!s.inviata || !x) return;
+        ['consenso', 'mail', 'nome', 'cognome', 'eta', 'paese', 'ambiti', 'altro', 'modificata'].forEach(function(k){
+          if (x[k] !== undefined && x[k] !== null) s[k] = x[k]; }); });
+      // quelle di un altro telefono, una volta inviata la correzione, tornano fra le altre (tranne quella aperta adesso)
+      st.schede = st.schede.filter(function(s){ return !(s.altrui && s.inviata && s.id !== aperta); });
       d.schede.forEach(function(x){
         if (!x.mia) return;
         var s = st.schede.filter(function(y){ return y.id === x.id; })[0];
@@ -515,7 +534,8 @@ function sincronizza(){
           ambiti: x.ambiti || [], altro: x.altro || '', compilata: x.compilata, modificata: x.modificata, inviata: true, mai: false, tolta: false});
       });
       st.altre = d.schede.filter(function(x){ return !x.mia; }).map(function(x){
-        return {id: x.id, nome: x.nome, cognome: x.cognome, eta: x.eta, paese: x.paese, compilata: x.compilata}; });
+        return {id: x.id, consenso: x.consenso, mail: x.mail || '', nome: x.nome, cognome: x.cognome, eta: x.eta, paese: x.paese,
+          ambiti: x.ambiti || [], altro: x.altro || '', compilata: x.compilata, modificata: x.modificata}; });
     }
     st.totale = d.totale; st.titolo = d.titolo; st.scade = d.scade; st.agg = Date.now();
     esito = 'ok'; salva(); controllaPagina();
