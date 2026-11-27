@@ -178,7 +178,10 @@ function confDaIndirizzo(){
   return (p.e && p.k) ? {e: p.e, k: p.k} : null;
 }
 var conf = confDaIndirizzo();
-if (conf) scrivi('lv_conf', conf); else conf = leggi('lv_conf');
+// Senza codice nel link si entra lo stesso nel Salone del 28/11: il codice permette solo di mandare schede e leggere
+// il totale (le schede degli altri si leggono solo dal PC col segreto), quindi può stare nella pagina.
+var PREDEFINITO = {e: 'salone-2026-11-28', k: 'm4dc4urs4i2rsz'};
+if (conf) scrivi('lv_conf', conf); else conf = leggi('lv_conf') || PREDEFINITO;
 
 var disp = leggi('lv_disp'); if (!disp) { disp = casuale(8); scrivi('lv_disp', disp); }
 var CHIAVE_STATO = conf ? 'lv_stato_' + conf.e : null;
