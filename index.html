@@ -103,6 +103,16 @@ ul.lista{list-style:none;margin:0;padding:0}
 .qr{background:#fff;border:1px solid var(--linea);border-radius:20px;padding:14px;margin:6px auto 12px;max-width:330px}
 .qr svg{display:block;width:100%;height:auto}
 
+/* conferma dell'eliminazione: una scheda al centro, sopra il foglio (27/11 sera, al posto della finestra del browser) */
+.velo.centro{align-items:center;z-index:30;padding:16px}
+.conferma{background:var(--bianco);width:100%;max-width:400px;border-radius:24px;padding:24px 20px 16px;text-align:center;
+  box-shadow:0 18px 48px rgba(28,18,13,.28)}
+.conferma h2{margin:0 0 10px;font-family:var(--titoli);font-weight:520;font-size:24px;line-height:1.15;letter-spacing:-.01em}
+.conferma p{margin:0 0 8px;color:var(--grigio);line-height:1.45}
+.conferma .chi{color:var(--inchiostro);font-weight:560}
+.rosso-pieno{background:var(--rosso);color:#fff}
+.rosso-pieno:active{filter:brightness(.92)}
+
 /* la scheda */
 .domanda{border-top:1px solid var(--linea);padding:14px 0 6px}
 .domanda:first-of-type{border-top:0;padding-top:6px}
@@ -270,7 +280,10 @@ function struttura(){
       '<input type="text" id="s-altro" autocomplete="off" autocorrect="off" hidden><div class="errore" id="e-ambiti"></div></div>' +
     '<button class="grande aggiungi" id="s-salva">Salva la scheda</button>' +
     '<button class="grande secondario" id="s-annulla">Annulla</button>' +
-    '<button class="grande elimina" id="s-elimina" hidden>Elimina la scheda</button></div></div>';
+    '<button class="grande elimina" id="s-elimina" hidden>Elimina la scheda</button></div></div>' +
+    '<div class="velo centro" id="velo-conferma"><div class="conferma" role="dialog" aria-modal="true" aria-labelledby="c-titolo">' +
+    '<h2 id="c-titolo">Eliminare questa scheda?</h2><p id="c-testo"></p>' +
+    '<button class="grande rosso-pieno" id="c-si">Sì, elimina</button><button class="grande secondario" id="c-no">Annulla</button></div></div>';
   $('apri-qr').onclick = apriQr;
   $('installa').onclick = installa;
   $('cerca').addEventListener('input', function(e){ filtro = e.target.value; disegnaLista(); });
@@ -434,12 +447,23 @@ function salvaScheda(){
   disegnaLista(); window.scrollTo(0, 0); presto();
 }
 
+// finestra di conferma nello stile dell'app (mai confirm() del browser, che mostra l'indirizzo del sito)
+function chiedi(testoHtml, siFa){
+  var v = $('velo-conferma'); $('c-testo').innerHTML = testoHtml; v.classList.add('aperto');
+  function chiudi(){ v.classList.remove('aperto'); }
+  $('c-si').onclick = function(){ chiudi(); siFa(); };
+  $('c-no').onclick = chiudi;
+  v.onclick = function(e){ if (e.target === v) chiudi(); };
+}
 function eliminaScheda(){
   var s = st.schede.filter(function(x){ return x.id === aperta; })[0]; if (!s) return;
-  if (!confirm('Eliminare la scheda di ' + s.nome + ' ' + s.cognome + '?')) return;
-  if (s.mai) st.schede = st.schede.filter(function(x){ return x !== s; });   // mai arrivata nel cloud: basta toglierla qui
-  else { s.tolta = true; s.inviata = false; s.modificata = new Date().toISOString(); }
-  salva(); chiudiScheda(); avviso('Scheda eliminata'); disegnaLista(); presto();
+  var id = s.id;
+  chiedi('La scheda di <span class="chi">' + esc(s.nome + ' ' + s.cognome) + '</span> sparisce da tutti i telefoni.', function(){
+    var s = st.schede.filter(function(x){ return x.id === id; })[0]; if (!s) return;
+    if (s.mai) st.schede = st.schede.filter(function(x){ return x !== s; });   // mai arrivata nel cloud: basta toglierla qui
+    else { s.tolta = true; s.inviata = false; s.modificata = new Date().toISOString(); }
+    salva(); chiudiScheda(); avviso('Scheda eliminata'); disegnaLista(); presto();
+  });
 }
 
 var tAvviso = null;
