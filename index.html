@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1c120d">
 <meta name="robots" content="noindex, nofollow">
-<title>App AlbaOrienta</title>
+<title>AlbaOrienta</title>
 <link rel="apple-touch-icon" href="icona-180.png">
 <script>
 // Il file che fa funzionare «Installa» sui telefoni Android. Non sugli iPhone: lì l'icona si aprirebbe in una memoria
@@ -229,7 +229,7 @@ function struttura(){
   app.innerHTML =
     '<div class="alto"><header class="testa"><div class="riga-alta"><div class="occhiello">Arte Bianca · Neive</div>' +
     '<button class="pulsante-qr" id="apri-qr">QR per un compagno</button></div>' +
-    '<div class="titolo">App AlbaOrienta</div><div class="sottotitolo" id="sottotitolo"></div>' +
+    '<div class="titolo">AlbaOrienta</div><div class="sottotitolo" id="sottotitolo"></div>' +
     '<div class="stato" id="stato"><span class="pallino"></span><span id="stato-testo"></span></div></header>' +
     '<div class="barra"><div class="avanzamento" id="conta"></div><div class="tutti" id="tutti"></div>' +
     '<button class="installa" id="installa" hidden>Metti l\'app sulla schermata Home</button></div></div>' +
@@ -241,7 +241,7 @@ function struttura(){
     '<div class="piede" id="piede"><button class="grande aggiungi" id="nuova">Nuova scheda</button></div>' +
     '<div class="avviso" id="avviso"></div>' +
     '<div class="velo" id="velo-qr"><div class="foglio"><h2>Fai entrare un compagno</h2>' +
-    '<p>Il compagno inquadra questo codice con la fotocamera del telefono e gli si apre l\'App AlbaOrienta. Fatelo dove il telefono prende.</p>' +
+    '<p>Il compagno inquadra questo codice con la fotocamera del telefono e gli si apre AlbaOrienta. Fatelo dove il telefono prende.</p>' +
     '<div class="qr" id="qr"></div><button class="grande secondario" id="chiudi-qr">Chiudi</button></div></div>' +
     '<div class="velo" id="velo-scheda"><div class="foglio" id="foglio-scheda"><h2 id="s-titolo">Nuova scheda</h2>' +
     '<div class="domanda consenso" id="d-consenso"><div class="d-tit">' + esc(CONSENSO_TIT) + '</div><p class="d-spiega">' + esc(CONSENSO_SPIEGA) + '</p>' +
@@ -291,7 +291,7 @@ function disegnaStato(){
   else if (n > 0) {
     cls = 'attesa';
     msg = (n === 1 ? '1 scheda salvata sul telefono, da inviare: parte da sola' : n + ' schede salvate sul telefono, da inviare: partono da sole') + ' appena c\'è rete.';
-    if (finitoIlSalone()) msg = 'Il Salone è finito, ma ' + (n === 1 ? '1 scheda è' : n + ' schede sono') + ' ancora da inviare: apri l\'App AlbaOrienta dove il telefono prende.';
+    if (finitoIlSalone()) msg = 'Il Salone è finito, ma ' + (n === 1 ? '1 scheda è' : n + ' schede sono') + ' ancora da inviare: apri AlbaOrienta dove il telefono prende.';
   } else if (esito === 'ok') {
     cls = 'ok';
     msg = (paginaPronta ? 'Pronto anche senza rete. ' : 'Non chiudere questa pagina. ') + 'Tutto inviato, aggiornato alle ' + ora(st.agg) + '.';
@@ -508,7 +508,7 @@ function sincronizza(){
 /* --- partenza --- */
 window.addEventListener('hashchange', function(){ if (confDaIndirizzo()) location.reload(); });
 if (!conf) {
-  schermo('App AlbaOrienta', 'Per entrare inquadra con la fotocamera il QR che ti mostra il professore.');
+  schermo('AlbaOrienta', 'Per entrare inquadra con la fotocamera il QR che ti mostra il professore.');
 } else if (finitoIlSalone() && !inAttesa().length) {
   finito();
 } else {

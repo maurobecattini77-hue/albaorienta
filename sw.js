@@ -1,4 +1,4 @@
-// Tiene la pagina dell'App AlbaOrienta sul telefono, così si riapre anche senza rete.
+// Tiene la pagina di AlbaOrienta sul telefono, così si riapre anche senza rete.
 // Con la rete prende sempre la versione nuova; senza rete (o con rete lentissima, oltre 4 secondi) usa quella salvata.
 var NOME = 'albaorienta-v1';
 var FILE = ['./', './index.html'];
