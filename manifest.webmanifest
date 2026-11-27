@@ -1,6 +1,6 @@
 {
-  "name": "AlbaOrienta",
-  "short_name": "AlbaOrienta",
+  "name": "App AlbaOrienta",
+  "short_name": "App AlbaOrienta",
   "id": "./",
   "start_url": "./",
   "scope": "./",
