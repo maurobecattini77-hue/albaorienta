@@ -60,6 +60,9 @@ b{font-weight:600}
 .avanzamento .num{font-family:var(--titoli);font-weight:520;font-size:34px;line-height:.9;letter-spacing:-.02em;color:var(--cotto)}
 .avanzamento .di{font-size:14.5px;color:var(--grigio)}
 .tutti{margin:6px 2px 0;font-size:13.5px;color:var(--grigio)}
+.installa{display:block;width:100%;margin-top:10px;border:1px solid var(--linea);background:var(--bianco);border-radius:999px;padding:10px 14px;font-size:14.5px;font-weight:560;color:var(--cacao)}
+.passi{margin:0 0 14px;padding-left:22px;color:var(--inchiostro)}
+.passi li{margin:0 0 8px}
 
 /* elenco delle schede di questo telefono */
 main{padding:12px 16px 8px}
@@ -225,7 +228,12 @@ function struttura(){
     '<button class="pulsante-qr" id="apri-qr">QR per un compagno</button></div>' +
     '<div class="titolo">App AlbaOrienta</div><div class="sottotitolo" id="sottotitolo"></div>' +
     '<div class="stato" id="stato"><span class="pallino"></span><span id="stato-testo"></span></div></header>' +
-    '<div class="barra"><div class="avanzamento" id="conta"></div><div class="tutti" id="tutti"></div></div></div>' +
+    '<div class="barra"><div class="avanzamento" id="conta"></div><div class="tutti" id="tutti"></div>' +
+    '<button class="installa" id="installa" hidden>Metti l\'app sulla schermata Home</button></div></div>' +
+    '<div class="velo" id="velo-inst"><div class="foglio"><h2>Metti l\'app sul telefono</h2><ol class="passi" id="passi"></ol>' +
+    '<p>Così la ritrovi sulla schermata Home, con l\'icona del portablocco. Se chiudi l\'app prima, nessun problema: ' +
+    'inquadra di nuovo il QR dal telefono di un compagno e le tue schede sono ancora qui.</p>' +
+    '<button class="grande secondario" id="chiudi-inst">Chiudi</button></div></div>' +
     '<main><ul class="lista" id="lista"></ul><div class="vuoto" id="vuoto" hidden></div></main>' +
     '<div class="piede" id="piede"><button class="grande aggiungi" id="nuova">Nuova scheda</button></div>' +
     '<div class="avviso" id="avviso"></div>' +
@@ -247,6 +255,9 @@ function struttura(){
     '<button class="grande secondario" id="s-annulla">Annulla</button>' +
     '<button class="grande elimina" id="s-elimina" hidden>Elimina la scheda</button></div></div>';
   $('apri-qr').onclick = apriQr;
+  $('installa').onclick = installa;
+  $('chiudi-inst').onclick = function(){ $('velo-inst').classList.remove('aperto'); };
+  mostraInstalla();
   $('chiudi-qr').onclick = function(){ $('velo-qr').classList.remove('aperto'); };
   $('nuova').onclick = function(){ apriScheda(null); };
   $('lista').addEventListener('click', function(e){ var li = e.target.closest('.sch'); if (li) apriScheda(li.getAttribute('data-id')); });
@@ -405,6 +416,29 @@ function eliminaScheda(){
 var tAvviso = null;
 function avviso(t){ var a = $('avviso'); if (!a) return; a.textContent = t; a.classList.add('su'); clearTimeout(tAvviso);
   tAvviso = setTimeout(function(){ a.classList.remove('su'); }, 2200); }
+
+/* --- installare l'app sul telefono --- */
+var richiestaInstalla = null;
+window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); richiestaInstalla = e; mostraInstalla(); });
+window.addEventListener('appinstalled', function(){ richiestaInstalla = null; mostraInstalla(); avviso('App installata'); });
+function installata(){ return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+function mostraInstalla(){ var b = $('installa'); if (b) b.hidden = installata(); }
+function installa(){
+  if (richiestaInstalla) {
+    var r = richiestaInstalla; richiestaInstalla = null;
+    r.prompt();
+    if (r.userChoice) r.userChoice.then(function(c){ if (c && c.outcome !== 'accepted') richiestaInstalla = r; }).catch(function(){});
+    return;
+  }
+  var ua = navigator.userAgent || '';
+  var apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var passi;
+  if (apple) passi = ['In basso tocca il quadrato con la freccia in su (Condividi).', 'Scorri e tocca «Aggiungi alla schermata Home».', 'In alto a destra tocca «Aggiungi».'];
+  else if (/SamsungBrowser/.test(ua)) passi = ['In basso a destra tocca il menu (le tre righe).', 'Tocca «Aggiungi pagina a», poi «Schermata Home».', 'Conferma con «Aggiungi».'];
+  else passi = ['In alto a destra tocca i tre puntini.', 'Tocca «Aggiungi a schermata Home» oppure «Installa app».', 'Conferma con «Installa».'];
+  $('passi').innerHTML = passi.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('');
+  $('velo-inst').classList.add('aperto');
+}
 
 function apriQr(){
   var url = location.origin + location.pathname + '?e=' + encodeURIComponent(conf.e) + '&k=' + encodeURIComponent(conf.k);
