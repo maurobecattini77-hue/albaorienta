@@ -424,7 +424,7 @@ function salvaScheda(){
     Array.prototype.forEach.call(document.querySelectorAll('#foglio-scheda .errore'), function(x){ x.textContent = ''; });
   }
   if (!d.consenso) sbaglio('consenso', 'Senza il consenso del genitore la scheda non si può salvare.');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.mail)) sbaglio('mail', d.mail ? 'Questa mail non sembra giusta: ricontrollala.' : 'Scrivi la mail del genitore.');
+  if (d.mail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.mail)) sbaglio('mail', 'Questa mail non sembra giusta: ricontrollala, oppure lasciala vuota.');
   if (!d.nome) sbaglio('nome', 'Scrivi il nome.');
   if (!d.cognome) sbaglio('cognome', 'Scrivi il cognome.');
   if (!d.eta || d.eta < 10 || d.eta > 19) sbaglio('eta', 'Scrivi l\'età in numero, fra 10 e 19.');
