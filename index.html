@@ -331,6 +331,7 @@ function disegnaStato(){
   el.className = 'stato ' + cls; t.textContent = msg;
 }
 
+function chiE(s){ return pulito((s.nome || '') + ' ' + (s.cognome || '')) || 'Senza nome'; }   // nome e cognome sono facoltativi
 function disegnaLista(){
   var lista = $('lista'); if (!lista) return;
   $('sottotitolo').textContent = st.titolo || 'Salone dell\'orientamento · Alba 2026';
@@ -344,7 +345,7 @@ function disegnaLista(){
     var sotto = [s.eta ? s.eta + ' anni' : '', s.paese, 'ore ' + ora(s.compilata)].filter(Boolean).join(' · ');
     var altra = !st.schede.some(function(x){ return x.id === s.id; });
     return '<li class="sch' + (altra || s.inviata ? '' : ' attesa') + '" data-id="' + esc(s.id) + '"' + (altra ? ' data-altra="1"' : '') + '><span class="segno">' + TICK + '</span>' +
-      '<span class="testo"><span class="alunno">' + esc(s.nome + ' ' + s.cognome) + '</span><span class="sotto">' + esc(sotto) + '</span></span>' +
+      '<span class="testo"><span class="alunno">' + esc(chiE(s)) + '</span><span class="sotto">' + esc(sotto) + '</span></span>' +
       (altra || s.inviata ? '' : '<span class="etichetta">da inviare</span>') + '</li>';
   }).join('');
   var vuoto = $('vuoto');
@@ -424,13 +425,9 @@ function salvaScheda(){
     Array.prototype.forEach.call(document.querySelectorAll('#foglio-scheda .errore'), function(x){ x.textContent = ''; });
   }
   if (!d.consenso) sbaglio('consenso', 'Senza il consenso del genitore la scheda non si può salvare.');
+  // 28/11 (Mauro): obbligatorio solo il consenso; mail ed età, se scritte, devono avere senso
   if (d.mail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.mail)) sbaglio('mail', 'Questa mail non sembra giusta: ricontrollala, oppure lasciala vuota.');
-  if (!d.nome) sbaglio('nome', 'Scrivi il nome.');
-  if (!d.cognome) sbaglio('cognome', 'Scrivi il cognome.');
-  if (!d.eta || d.eta < 10 || d.eta > 19) sbaglio('eta', 'Scrivi l\'età in numero, fra 10 e 19.');
-  if (!d.paese) sbaglio('paese', 'Scrivi il paese.');
-  if (!d.ambiti.length && !v.altroScelto) sbaglio('ambiti', 'Scegli almeno un ambito.');
-  else if (v.altroScelto && !d.altro) sbaglio('ambiti', 'Scrivi che cosa nella riga «Altro», oppure togli la spunta.');
+  if (pulito(v.eta) && (!d.eta || d.eta < 10 || d.eta > 19)) sbaglio('eta', 'Scrivi l\'età in numero, fra 10 e 19, oppure lasciala vuota.');
   var primo = document.querySelector('#foglio-scheda .sbagliata');
   if (primo) { primo.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   var adesso = new Date().toISOString();
@@ -458,7 +455,7 @@ function chiedi(testoHtml, siFa){
 function eliminaScheda(){
   var s = st.schede.filter(function(x){ return x.id === aperta; })[0]; if (!s) return;
   var id = s.id;
-  chiedi('La scheda di <span class="chi">' + esc(s.nome + ' ' + s.cognome) + '</span> sparisce da tutti i telefoni.', function(){
+  chiedi('La scheda di <span class="chi">' + esc(chiE(s)) + '</span> sparisce da tutti i telefoni.', function(){
     var s = st.schede.filter(function(x){ return x.id === id; })[0]; if (!s) return;
     if (s.mai) st.schede = st.schede.filter(function(x){ return x !== s; });   // mai arrivata nel cloud: basta toglierla qui
     else { s.tolta = true; s.inviata = false; s.modificata = new Date().toISOString(); }
